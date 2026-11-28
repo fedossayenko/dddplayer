@@ -102,6 +102,7 @@ A single link to an `.m3u`/`.m3u8` file is checked automatically: an M3U channel
 | `headers` | String[] | HTTP headers as an array: `["Key1", "Val1", "Key2", "Val2"]`. |
 | `return_result`| Boolean | If true, the player returns the playback result to the calling app (see below). |
 | `return_progress`| Boolean | With `return_result`: also report the position while playing (see below). |
+| `stop_after_ms` | Long | Playing time left, over the whole playlist (pauses and buffering don't count). When it is used up the player closes with its usual result and `end_by` = `limit`; 0 (or less): it closes at once without playing. |
 
 #### Subtitles (Single Video)
 To add external subtitles to a single video, use the following extras:
@@ -174,7 +175,7 @@ When started with `startActivityForResult` and `return_result = true`, the playe
 | `data` | Uri | URI of the current (last played) item. |
 | `position` | Long | Playback position in milliseconds (equals the duration when the video ended). |
 | `duration` | Long | Video duration in milliseconds. |
-| `end_by` | String | `completion` if the video finished (the player closes automatically), `user` if the user exited. |
+| `end_by` | String | `completion` if the video finished (the player closes automatically), `limit` if `stop_after_ms` was used up, `user` if the user exited. |
 | `audio_track` | String | Signature of the current audio track (see below). |
 | `subtitle_track` | String | Signature of the current subtitles or `off`; only when the video has subtitles. |
 | `speed` | Float | Playback speed, only when it was chosen (not the default). |

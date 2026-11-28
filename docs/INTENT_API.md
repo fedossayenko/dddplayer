@@ -71,7 +71,7 @@ HLS (`application/vnd.apple.mpegurl`, `application/x-mpegURL`), `application/das
 | `data` | Uri | URI текущего (последнего) элемента |
 | `position` | Long | Позиция в мс. При завершении видео равна длительности |
 | `duration` | Long | Длительность в мс |
-| `end_by` | String | `completion` (видео закончилось само; при `return_result` активити закрывается) или `user` |
+| `end_by` | String | `completion` (видео закончилось само; при `return_result` активити закрывается), `limit` (вышло время `stop_after_ms`) или `user` |
 | `audio_track` | String | `TrackLogic.audioTrackSignature` текущей дорожки |
 | `subtitle_track` | String | `TrackLogic.subtitleTrackSignature` (или `off`), только если в видео есть субтитры |
 | `speed` | Float | Только если скорость выбрана (`speedFromDefault == false`) |
@@ -82,6 +82,16 @@ HLS (`application/vnd.apple.mpegurl`, `application/x-mpegURL`), `application/das
 а обесточенный стик (проектор питает его по USB) его не отправит. Вызывающему приложению нужен ресивер в манифесте,
 и в его фильтре - схемы ссылок (`<data android:scheme>`): в данных broadcast URI видео, а фильтр без `<data>` Intent с
 данными не принимает.
+
+## Время просмотра (`stop_after_ms`)
+
+`IntentUtils.parseStopAfter` (Long, Int или строка; 0 - время уже вышло, нет ключа - без ограничения) →
+`PlayerViewModel.setStopAfter` → `PlayLimit`. Считает `onIsPlayingChanged`: пауза и буферизация не входят, элементы плейлиста
+складываются, новый плеер после смены настроек продолжает тот же счет. Пока видео идет, на `handler` стоит один отложенный
+`limitRunnable` (без опроса). `limitReached` → `PlayerActivity.closePlayer`, `end_by = limit`.
+0 и меньше `PlayerActivity.handleIntent` обрабатывает сам: плеер закрывается, не загружая видео (результат без `data`).
+Остаток сохраняется в `onSaveInstanceState` (`PlayerViewModel.playLimitLeftMs`), и после смерти процесса новый ViewModel
+получает его обратно (`restorePlayLimit`): ограничение не пропадает.
 
 ## Дорожки фильма/сериала (`IntentUtils.parseTitleTracks`)
 

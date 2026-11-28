@@ -105,6 +105,18 @@ class IntentUtilsTest {
     }
 
     @Test
+    fun `playing time left`() {
+        fun left(block: Intent.() -> Unit) = IntentUtils.parseStopAfter(Intent(Intent.ACTION_VIEW).apply(block))
+        assertEquals(null, left {})
+        assertEquals(null, left { putExtra("title", "Film") })
+        assertEquals(1_800_000L, left { putExtra("stop_after_ms", 1_800_000L) })
+        assertEquals(60_000L, left { putExtra("stop_after_ms", 60_000) })
+        assertEquals(60_000L, left { putExtra("stop_after_ms", "60000") })
+        assertEquals(0L, left { putExtra("stop_after_ms", 0L) }) // время вышло, а не «без ограничения»
+        assertEquals(null, left { putExtra("stop_after_ms", "soon") })
+    }
+
+    @Test
     fun `audio languages for this launch`() {
         fun langs(value: String?) = IntentUtils.parseAudioLanguages(
             Intent(Intent.ACTION_VIEW).apply { if (value != null) putExtra("audio_lang", value) })?.toList()

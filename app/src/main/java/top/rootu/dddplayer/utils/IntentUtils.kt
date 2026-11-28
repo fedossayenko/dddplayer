@@ -39,6 +39,16 @@ object IntentUtils {
     const val EXTRA_SEGMENTS = "segments"
     const val EXTRA_VIDEO_LIST_SEGMENTS = "video_list.segments"
 
+    // Для внешних приложений: сколько мс еще можно смотреть (PlayLimit), потом плеер закрывается с end_by "limit"
+    const val EXTRA_STOP_AFTER = "stop_after_ms"
+
+    /** Сколько мс еще можно смотреть; null - ключа нет (или не число). 0 и меньше - время вышло. */
+    fun parseStopAfter(intent: Intent): Long? {
+        val extras = intent.extras ?: return null
+        if (!extras.containsKey(EXTRA_STOP_AFTER)) return null
+        return getLongExtraCompat(extras, EXTRA_STOP_AFTER, Long.MIN_VALUE).takeIf { it != Long.MIN_VALUE }
+    }
+
     /** Дорожки и скорость фильма/сериала; null у поля - приложение его не помнит. */
     data class TitleTracks(val audio: String?, val subtitle: String?, val speed: Float?)
 

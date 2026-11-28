@@ -50,6 +50,8 @@ class PlayerActivity : AppCompatActivity() {
         // Лог жизненного цикла PiP (adb logcat -s PlayerPip): задачи, служебные запуски, кто закрывает плеер
         private const val PIP_TAG = "PlayerPip"
         private const val PROGRESS_INTERVAL_MS = 30_000L
+        // Остаток stop_after_ms в сохраненном состоянии
+        private const val STATE_STOP_AFTER_LEFT = "stop_after_left_ms"
 
         // Пометка интента, которым разворачиваем окно PiP (не новое видео)
         private const val EXTRA_RESTORE_PIP = "top.rootu.dddplayer.extra.RESTORE_PIP"
@@ -85,6 +87,7 @@ class PlayerActivity : AppCompatActivity() {
     // Служебный запуск (иконка лаунчера, разворачивание PiP): сразу закрывается, плеер не создается
     private var isTrampoline = false
     private var isCompleted = false
+    private var isLimitReached = false // stop_after_ms: время вышло
     // return_progress: пакет, которому идет позиция (каждые 30 с, на паузе и при уходе с экрана), и последняя отправленная
     private var progressPackage: String? = null
     private var lastProgressMs = -1L
@@ -326,9 +329,13 @@ class PlayerActivity : AppCompatActivity() {
 
         viewModel.closeRequested.observe(this) { event ->
             if (event.getContentIfNotHandled() == null) return@observe
-            // В окне PiP закрываем и его задачу, иначе просто выходим из плеера
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode) closeFromPictureInPicture(-1)
-            else finish()
+            closePlayer()
+        }
+
+        viewModel.limitReached.observe(this) { event ->
+            if (event.getContentIfNotHandled() == null) return@observe
+            isLimitReached = true
+            closePlayer()
         }
 
         viewModel.playbackEnded.observe(this) { ended ->
@@ -349,6 +356,10 @@ class PlayerActivity : AppCompatActivity() {
         } else {
             playerFragment =
                 supportFragmentManager.findFragmentById(R.id.container) as? PlayerFragment
+            // stop_after_ms: после смерти процесса ограничение не должно пропасть
+            if (savedInstanceState.containsKey(STATE_STOP_AFTER_LEFT)) {
+                viewModel.restorePlayLimit(savedInstanceState.getLong(STATE_STOP_AFTER_LEFT))
+            }
         }
         viewModel.playerRecreatedEvent.observe(this) { player ->
             pipPlayer?.removeListener(pipListener)
@@ -370,6 +381,11 @@ class PlayerActivity : AppCompatActivity() {
             }
         }
         updatePictureInPictureParams()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (!isTrampoline) viewModel.playLimitLeftMs()?.let { outState.putLong(STATE_STOP_AFTER_LEFT, it) }
     }
 
     override fun onDestroy() {
@@ -455,6 +471,14 @@ class PlayerActivity : AppCompatActivity() {
             activePipPlayer()?.takeIf { it !== this }?.closeFromPictureInPicture(taskId)
             viewModel.setAudioLanguages(IntentUtils.parseAudioLanguages(intent))
             viewModel.setTitleTracks(IntentUtils.parseTitleTracks(intent))
+            val stopAfter = IntentUtils.parseStopAfter(intent)
+            // Время уже вышло: видео не запускаем, сразу закрываемся с end_by "limit"
+            if (stopAfter != null && stopAfter <= 0) {
+                isLimitReached = true
+                closePlayer()
+                return
+            }
+            viewModel.setStopAfter(stopAfter)
             viewModel.loadMedia(playlist, startIndex, forceM3uProbe = IntentUtils.isForceM3u(intent))
         }
     }
@@ -501,6 +525,12 @@ class PlayerActivity : AppCompatActivity() {
         super.finish()
     }
 
+    /** В окне PiP закрываем и его задачу, иначе просто выходим из плеера. */
+    private fun closePlayer() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode) closeFromPictureInPicture(-1)
+        else finish()
+    }
+
     /**
      * Закрывает плеер в окне PiP вместе с его задачей (иначе в "Недавних" остается пустая).
      * @param newPlayerTaskId задача нового плеера: если она та же, закрываем только старый плеер
@@ -526,8 +556,12 @@ class PlayerActivity : AppCompatActivity() {
         viewModel.saveCurrentSettings()
         if (shouldReturnResult) {
             val resultIntent = playbackState("top.rootu.dddplayer.intent.result.VIEW")
-            // Сообщаем, закончилось ли видео само ("completion") или закрыл юзер ("user")
-            resultIntent.putExtra("end_by", if (isCompleted) "completion" else "user")
+            // Сообщаем, закончилось ли видео само ("completion"), вышло время ("limit") или закрыл юзер ("user")
+            resultIntent.putExtra("end_by", when {
+                isCompleted -> "completion"
+                isLimitReached -> "limit"
+                else -> "user"
+            })
             setResult(RESULT_OK, resultIntent)
         }
     }

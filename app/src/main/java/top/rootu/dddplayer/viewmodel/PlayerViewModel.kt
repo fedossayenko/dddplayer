@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.AndroidViewModel
@@ -33,6 +34,7 @@ import top.rootu.dddplayer.R
 import top.rootu.dddplayer.data.SettingsRepository
 import top.rootu.dddplayer.data.VideoSettings
 import top.rootu.dddplayer.logic.AnaglyphLogic
+import top.rootu.dddplayer.logic.PlayLimit
 import top.rootu.dddplayer.logic.SettingsMutator
 import top.rootu.dddplayer.logic.SkipSegmentLogic
 import top.rootu.dddplayer.logic.StereoFormatLogic
@@ -360,6 +362,33 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private var rewindSubsUntil = -1L
     private var rewindSubsBefore: TrackSelectionParameters? = null
 
+    // Сколько еще можно смотреть (stop_after_ms); null - без ограничения
+    private var playLimit: PlayLimit? = null
+    private val _limitReached = MutableLiveData<Event<Unit>>()
+    val limitReached: LiveData<Event<Unit>> = _limitReached
+    private val limitRunnable = Runnable { _limitReached.value = Event(Unit) }
+
+    fun setStopAfter(ms: Long?) {
+        playLimit = ms?.let { PlayLimit(it) }
+        updatePlayLimit(player?.isPlaying == true)
+    }
+
+    /** Сколько осталось (для сохранения состояния активити); null - без ограничения. */
+    fun playLimitLeftMs(): Long? = playLimit?.leftMs(SystemClock.elapsedRealtime())
+
+    /** После смерти процесса ViewModel новый: возвращаем сохраненный остаток, чтобы ограничение не пропало. */
+    fun restorePlayLimit(leftMs: Long) {
+        if (playLimit == null) setStopAfter(leftMs)
+    }
+
+    private fun updatePlayLimit(isPlaying: Boolean) {
+        handler.removeCallbacks(limitRunnable)
+        val limit = playLimit ?: return
+        val now = SystemClock.elapsedRealtime()
+        limit.onPlaying(isPlaying, now)
+        if (isPlaying) handler.postDelayed(limitRunnable, limit.leftMs(now))
+    }
+
     private val progressUpdater = object : Runnable {
         override fun run() {
             val p = playerManager.exoPlayer ?: return
@@ -402,6 +431,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             _isPlaying.value = isPlaying
+            updatePlayLimit(isPlaying)
             updateProgressUpdaterState()
         }
 
@@ -505,6 +535,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             _playerRecreatedEvent.postValue(newPlayer)
             // Принудительно обновляем UI состояние
             _isPlaying.postValue(newPlayer.isPlaying)
+            updatePlayLimit(newPlayer.isPlaying) // прежний плеер освобожден без onIsPlayingChanged
             _duration.postValue(newPlayer.duration)
         }
 
@@ -2170,6 +2201,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     override fun onCleared() {
         super.onCleared()
         handler.removeCallbacks(progressUpdater)
+        handler.removeCallbacks(limitRunnable)
         playerManager.releasePlayer(isFinalRelease = true, saveState = false)
     }
 }
