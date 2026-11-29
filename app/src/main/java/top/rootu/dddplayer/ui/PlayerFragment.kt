@@ -354,6 +354,8 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
     fun handleKeyEvent(event: KeyEvent): Boolean {
         if (settingsViewModel.isSettingsPanelVisible.value == true) timerController.resetSettingsTimer()
 
+        if (handleAskKey(event)) return true
+
         // Осветляем экран, если пользователь нажал любую кнопку на пульте
         if (event.action == KeyEvent.ACTION_DOWN) {
             resetDimTimer()
@@ -361,6 +363,27 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
 
         val handled = inputHandler.handleKeyEvent(event, activity?.currentFocus)
         return handled
+    }
+
+    /**
+     * «Спросить об этом моменте» (ask_intent): кнопка микрофона на паузе и строка экрана паузы. Вниз переводит на строку,
+     * OK на ней спрашивает, Вверх и Назад возвращают. Сама строка OK не забирает: без Вниз он, как раньше, снимает паузу.
+     * При открытой панели управления или настроек клавиши остаются им.
+     */
+    private fun handleAskKey(event: KeyEvent): Boolean {
+        if (event.action != KeyEvent.ACTION_DOWN || settingsViewModel.isSettingsPanelVisible.value == true ||
+            ui.controlsView.isVisible
+        ) return false
+        val player = activity as? PlayerActivity ?: return false
+        if (!player.canAsk) return false
+        return when (event.keyCode) {
+            KeyEvent.KEYCODE_SEARCH, KeyEvent.KEYCODE_VOICE_ASSIST, KEYCODE_ALEXA -> event.repeatCount > 0 || player.ask()
+            KeyEvent.KEYCODE_DPAD_DOWN -> ui.selectAskRow(true)
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_BACK -> ui.selectAskRow(false)
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER ->
+                ui.isAskRowSelected && (event.repeatCount > 0 || player.ask())
+            else -> false
+        }
     }
 
     // === ЛОГИКА ЖЕСТОВ ===
@@ -1108,18 +1131,19 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
             val settings = SettingsRepository.getInstance(requireContext())
             val dimLevel = settings.getPauseDimLevel()
             val pauseInfo = settings.isPauseInfoEnabled()
-            if (dimLevel > 0 || pauseInfo) {
+            val ask = (activity as? PlayerActivity)?.canAsk == true
+            if (dimLevel > 0 || pauseInfo || ask) {
                 dimJob = viewLifecycleOwner.lifecycleScope.launch {
                     delay(5000) // Ждем 5 секунд бездействия на паузе
                     if (dimLevel > 0) ui.animateDimming(dimLevel / 100f)
-                    if (pauseInfo) showPauseInfo()
+                    if (pauseInfo) showPauseInfo(ask) else if (ask) ui.showPauseInfo(null, null, null, true)
                 }
             }
         }
     }
 
     // Экран паузы: название, «Осталось N мин · закончится в ЧЧ:ММ · звук», описание серии из Intent
-    private fun showPauseInfo() {
+    private fun showPauseInfo(ask: Boolean) {
         val p = viewModel.player ?: return
         val context = requireContext()
         val left = (p.duration - p.currentPosition).takeIf { !p.isCurrentMediaItemLive && p.duration > 0 }
@@ -1131,7 +1155,7 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
         }
         val audio = viewModel.currentAudioTrack.value?.takeIf { !it.isOff }?.let { TrackLogic.buildTrackLabel(it, context) }
         ui.showPauseInfo(viewModel.videoTitle.value, listOfNotNull(time, audio).joinToString(" · "),
-            viewModel.getPlayingItem()?.overview)
+            viewModel.getPlayingItem()?.overview, ask)
     }
 
     private fun observeViewModel() {
@@ -1959,6 +1983,7 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
         // Отсчет карточки следующей серии, секунд воспроизведения
         private const val NEXT_CARD_SECONDS = 8
         private const val EXIT_CONFIRM_WINDOW_MS = 2000L
+        private const val KEYCODE_ALEXA = 322 // кнопка микрофона пульта Fire TV (своей константы в Android нет)
 
         fun newInstance() = PlayerFragment()
     }

@@ -103,6 +103,7 @@ A single link to an `.m3u`/`.m3u8` file is checked automatically: an M3U channel
 | `return_result`| Boolean | If true, the player returns the playback result to the calling app (see below). |
 | `return_progress`| Boolean | With `return_result`: also report the position while playing (see below). |
 | `stop_after_ms` | Long | Playing time left, over the whole playlist (pauses and buffering don't count). When it is used up the player closes with its usual result and `end_by` = `limit`; 0 (or less): it closes at once without playing. |
+| `ask_intent` | PendingIntent | The caller's screen for "Ask about this moment" (see below). |
 
 #### Subtitles (Single Video)
 To add external subtitles to a single video, use the following extras:
@@ -195,6 +196,19 @@ schemes it plays:
     </intent-filter>
 </receiver>
 ```
+
+#### Ask about this moment
+With `ask_intent` the paused screen gets an "Ask about this moment" row (Down selects it, OK opens it), and the remote's
+search key opens it too while paused. While the control panel or the settings are open, the keys stay theirs. The player
+starts the PendingIntent from its own activity (so in its task) with a fill-in intent: the video's URI as data and the extras
+`position`, `duration` (Long, ms), `audio_language`, `subtitle_language` (the tracks' tags, when known) and the result's
+track keys. Android's fill-in rules apply (`Intent.fillIn`, the player does not pass `FILL_IN_DATA`): the URI is set only
+when your intent has no data, and your own extras win over the player's with the same key. So the PendingIntent must be
+mutable and explicit to your own activity. It is used only when the app that started the player (`startActivityForResult`)
+made it. A translucent activity leaves the player paused under it; Back returns to it.
+
+Caveat: on Android 14+ the start may be blocked by the background activity launch rules (the player does not pass
+`ActivityOptions` that grant its foreground state to the PendingIntent); this was not checked on Android 14 devices.
 
 #### Tracks and Speed of a Movie or Series
 An app can remember the tracks per movie or series and pass them back on the next launch (single video or playlist):

@@ -192,6 +192,19 @@
             android:shadowRadius="6"
             android:textColor="@color/tv_white"
             android:textSize="18sp" />
+        <!-- Intent ask_intent: Вниз выбирает, OK открывает экран вызвавшего приложения -->
+        <TextView
+            android:id="@+id/pause_info_ask"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/bg_ask_row"
+            android:paddingHorizontal="18dp"
+            android:paddingVertical="10dp"
+            android:text="@string/ask_moment"
+            android:textColor="@color/ask_row_text"
+            android:textSize="18sp"
+            android:visibility="gone" />
     </LinearLayout>
 
     <!-- === ЭЛЕМЕНТЫ ДЛЯ ЖЕСТОВ === -->

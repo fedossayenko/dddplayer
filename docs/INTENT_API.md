@@ -93,6 +93,17 @@ HLS (`application/vnd.apple.mpegurl`, `application/x-mpegURL`), `application/das
 Остаток сохраняется в `onSaveInstanceState` (`PlayerViewModel.playLimitLeftMs`), и после смерти процесса новый ViewModel
 получает его обратно (`restorePlayLimit`): ограничение не пропадает.
 
+## Спросить об этом моменте (`ask_intent`)
+
+`IntentUtils.parseAskIntent` берет PendingIntent, только если его создало вызвавшее приложение (`creatorPackage ==
+callingPackage`). На паузе (`PlayerActivity.canAsk`) через 5 с появляется строка экрана паузы, и без настройки `pause_info` (тогда
+одна строка). Клавиши - `PlayerFragment.handleAskKey` (не при открытой панели управления или настроек): Вниз выбирает, OK на выбранной и кнопка микрофона (`SEARCH`, `VOICE_ASSIST`,
+на Fire TV 322) вызывают `PlayerActivity.ask`. Невыбранная строка OK не забирает: он, как раньше, снимает паузу.
+`startIntentSender` из активити открывает экран в той же задаче; `onStop` (пауза, `player.stop()` ради HDMI) под
+полупрозрачной активити не приходит, `onPause` только сохраняет настройки видео. Интент-дополнение (`playbackState` и языки)
+подставляется по правилам `Intent.fillIn` без флагов: data - только если ее нет у PendingIntent, extras вызвавшего
+приложения важнее. ActivityOptions для фонового запуска (Android 14+) не передаются: это известное ограничение.
+
 ## Дорожки фильма/сериала (`IntentUtils.parseTitleTracks`)
 
 `audio_lang` (`parseAudioLanguages`) задает языки аудио этого запуска поверх настройки. `audio_track`, `subtitle_track`

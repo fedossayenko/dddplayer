@@ -1,5 +1,6 @@
 package top.rootu.dddplayer.utils
 
+import android.app.PendingIntent
 import android.content.Intent
 import android.net.Uri
 import org.junit.Assert.assertEquals
@@ -114,6 +115,17 @@ class IntentUtilsTest {
         assertEquals(60_000L, left { putExtra("stop_after_ms", "60000") })
         assertEquals(0L, left { putExtra("stop_after_ms", 0L) }) // время вышло, а не «без ограничения»
         assertEquals(null, left { putExtra("stop_after_ms", "soon") })
+    }
+
+    @Test
+    fun `ask intent only when the calling app made it`() {
+        val own = PendingIntent.getActivity(context, 0, Intent("ask").setClassName(context.packageName, "Ask"), 0)
+        val intent = Intent(Intent.ACTION_VIEW).putExtra("ask_intent", own)
+        assertEquals(own, IntentUtils.parseAskIntent(intent, context.packageName))
+        assertEquals(null, IntentUtils.parseAskIntent(intent, "other.app"))
+        assertEquals(null, IntentUtils.parseAskIntent(intent, null)) // не startActivityForResult
+        assertEquals(null, IntentUtils.parseAskIntent(Intent(Intent.ACTION_VIEW), context.packageName))
+        assertEquals(null, IntentUtils.parseAskIntent(Intent(Intent.ACTION_VIEW).putExtra("ask_intent", "x"), context.packageName))
     }
 
     @Test

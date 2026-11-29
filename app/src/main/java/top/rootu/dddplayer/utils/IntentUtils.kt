@@ -1,5 +1,6 @@
 package top.rootu.dddplayer.utils
 
+import android.app.PendingIntent
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
@@ -8,6 +9,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Parcelable
 import android.provider.OpenableColumns
+import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
 import top.rootu.dddplayer.logic.SkipSegmentLogic
 import top.rootu.dddplayer.logic.TrackLogic
@@ -41,6 +43,10 @@ object IntentUtils {
 
     // Для внешних приложений: сколько мс еще можно смотреть (PlayLimit), потом плеер закрывается с end_by "limit"
     const val EXTRA_STOP_AFTER = "stop_after_ms"
+    // Для внешних приложений: PendingIntent экрана «Спросить об этом моменте» (строка на экране паузы, кнопка микрофона)
+    const val EXTRA_ASK_INTENT = "ask_intent"
+    const val EXTRA_AUDIO_LANGUAGE = "audio_language"
+    const val EXTRA_SUBTITLE_LANGUAGE = "subtitle_language"
 
     /** Сколько мс еще можно смотреть; null - ключа нет (или не число). 0 и меньше - время вышло. */
     fun parseStopAfter(intent: Intent): Long? {
@@ -48,6 +54,14 @@ object IntentUtils {
         if (!extras.containsKey(EXTRA_STOP_AFTER)) return null
         return getLongExtraCompat(extras, EXTRA_STOP_AFTER, Long.MIN_VALUE).takeIf { it != Long.MIN_VALUE }
     }
+
+    /**
+     * PendingIntent «Спросить об этом моменте». Только созданный самим вызвавшим приложением (startActivityForResult):
+     * чужой, переданный через нас, не отправляем.
+     */
+    fun parseAskIntent(intent: Intent, callingPackage: String?): PendingIntent? =
+        IntentCompat.getParcelableExtra(intent, EXTRA_ASK_INTENT, PendingIntent::class.java)
+            ?.takeIf { callingPackage != null && it.creatorPackage == callingPackage }
 
     /** Дорожки и скорость фильма/сериала; null у поля - приложение его не помнит. */
     data class TitleTracks(val audio: String?, val subtitle: String?, val speed: Float?)

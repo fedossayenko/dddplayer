@@ -65,6 +65,7 @@ class PlayerUiController(private val rootView: View) {
     private val pauseInfoTitle: TextView = rootView.findViewById(R.id.pause_info_title)
     private val pauseInfoTime: TextView = rootView.findViewById(R.id.pause_info_time)
     private val pauseInfoOverview: TextView = rootView.findViewById(R.id.pause_info_overview)
+    private val pauseInfoAsk: TextView = rootView.findViewById(R.id.pause_info_ask)
     val touchZoneTop: View = rootView.findViewById(R.id.touch_zone_top)
     val subtitleView: SubtitleView = rootView.findViewById(R.id.subtitle_view)
     val subtitleSplitContainer: View = rootView.findViewById(R.id.subtitle_split_container)
@@ -1022,8 +1023,12 @@ class PlayerUiController(private val rootView: View) {
         }
     }
 
-    fun showPauseInfo(title: String?, time: String?, overview: String?) {
+    /** @param ask строка «Спросить об этом моменте»: тексты уже, справа откроется панель вопроса */
+    fun showPauseInfo(title: String?, time: String?, overview: String?, ask: Boolean) {
         if (inPictureInPicture) return
+        pauseInfoAsk.isVisible = ask
+        val width = ((if (ask) 460 else 720) * rootView.resources.displayMetrics.density).toInt()
+        listOf(pauseInfoTitle, pauseInfoTime, pauseInfoOverview).forEach { it.maxWidth = width }
         listOf(pauseInfoTitle to title, pauseInfoTime to time, pauseInfoOverview to overview).forEach { (view, text) ->
             view.text = text
             view.isVisible = !text.isNullOrBlank()
@@ -1032,7 +1037,18 @@ class PlayerUiController(private val rootView: View) {
         pauseInfo.animate().alpha(1f).setDuration(800).start()
     }
 
+    val isAskRowSelected: Boolean
+        get() = pauseInfoAsk.isSelected
+
+    /** @return строка видна и выбор изменился (клавиша использована) */
+    fun selectAskRow(selected: Boolean): Boolean {
+        if (!pauseInfo.isVisible || !pauseInfoAsk.isVisible || pauseInfoAsk.isSelected == selected) return false
+        pauseInfoAsk.isSelected = selected
+        return true
+    }
+
     fun hidePauseInfo() {
+        pauseInfoAsk.isSelected = false
         if (!pauseInfo.isVisible) return
         pauseInfo.animate().cancel()
         pauseInfo.alpha = 0f

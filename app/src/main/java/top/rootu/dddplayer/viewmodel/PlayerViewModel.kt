@@ -1455,6 +1455,12 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         _playbackSpeed.value?.takeUnless { speedFromDefault }
     )
 
+    /** Язык звука и субтитров (подписанных в файле), для ask_intent; null - не указан или субтитры выключены. */
+    fun currentAudioLanguage(): String? = _currentAudioTrack.value?.format?.language
+
+    fun currentSubtitleLanguage(): String? =
+        _currentSubtitleTrack.value?.takeUnless { it.isOff || rewindSubsUntil >= 0 }?.format?.language
+
     fun setAudioLanguages(languages: Array<String>?) {
         playerManager.audioLanguages = languages
         playerManager.updateTrackSelectionParameters()

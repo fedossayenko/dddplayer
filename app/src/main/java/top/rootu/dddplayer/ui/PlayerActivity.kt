@@ -9,6 +9,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.IntentSender
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -18,6 +19,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.util.Rational
 import android.view.KeyEvent
@@ -88,6 +90,9 @@ class PlayerActivity : AppCompatActivity() {
     private var isTrampoline = false
     private var isCompleted = false
     private var isLimitReached = false // stop_after_ms: время вышло
+    // ask_intent: экран «Спросить об этом моменте» вызвавшего приложения
+    private var askIntent: PendingIntent? = null
+    private var lastAskAt = 0L
     // return_progress: пакет, которому идет позиция (каждые 30 с, на паузе и при уходе с экрана), и последняя отправленная
     private var progressPackage: String? = null
     private var lastProgressMs = -1L
@@ -360,6 +365,7 @@ class PlayerActivity : AppCompatActivity() {
             if (savedInstanceState.containsKey(STATE_STOP_AFTER_LEFT)) {
                 viewModel.restorePlayLimit(savedInstanceState.getLong(STATE_STOP_AFTER_LEFT))
             }
+            askIntent = IntentUtils.parseAskIntent(intent, callingPackage)
         }
         viewModel.playerRecreatedEvent.observe(this) { player ->
             pipPlayer?.removeListener(pipListener)
@@ -479,6 +485,7 @@ class PlayerActivity : AppCompatActivity() {
                 return
             }
             viewModel.setStopAfter(stopAfter)
+            askIntent = IntentUtils.parseAskIntent(intent, callingPackage)
             viewModel.loadMedia(playlist, startIndex, forceM3uProbe = IntentUtils.isForceM3u(intent))
         }
     }
@@ -531,6 +538,32 @@ class PlayerActivity : AppCompatActivity() {
         else finish()
     }
 
+    /** Можно спросить об этом моменте: приложение дало свой экран, видео на паузе. */
+    val canAsk: Boolean
+        get() = askIntent != null && viewModel.player?.playWhenReady == false
+
+    /**
+     * Открывает экран вопроса поверх плеера (в той же задаче: startIntentSender из активити). Плеер получает только
+     * onPause, пауза остается. @return false - приложение отозвало свой экран
+     */
+    fun ask(): Boolean {
+        val target = askIntent ?: return false
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastAskAt < 1000) return true // второе нажатие, пока экран открывается
+        lastAskAt = now
+        val moment = playbackState(null)
+        viewModel.currentAudioLanguage()?.let { moment.putExtra(IntentUtils.EXTRA_AUDIO_LANGUAGE, it) }
+        viewModel.currentSubtitleLanguage()?.let { moment.putExtra(IntentUtils.EXTRA_SUBTITLE_LANGUAGE, it) }
+        try {
+            startIntentSender(target.intentSender, moment, 0, 0, 0)
+        } catch (e: IntentSender.SendIntentException) {
+            Log.w("PlayerAsk", "ask_intent", e)
+            askIntent = null
+            return false
+        }
+        return true
+    }
+
     /**
      * Закрывает плеер в окне PiP вместе с его задачей (иначе в "Недавних" остается пустая).
      * @param newPlayerTaskId задача нового плеера: если она та же, закрываем только старый плеер
@@ -567,7 +600,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     /** Текущее видео, позиция, длительность, дорожки и скорость: для результата и для отчета о позиции. */
-    private fun playbackState(action: String): Intent {
+    private fun playbackState(action: String?): Intent {
         val state = Intent(action)
 
         // Возвращаем URI текущего видео (полезно, если это был плейлист)
