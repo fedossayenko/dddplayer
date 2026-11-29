@@ -46,7 +46,7 @@ import java.lang.ref.WeakReference
 private const val ACTION_PIP_PLAY_PAUSE = "top.rootu.dddplayer.action.PIP_PLAY_PAUSE"
 
 @UnstableApi
-class PlayerActivity : AppCompatActivity() {
+open class PlayerActivity : AppCompatActivity() {
 
     companion object {
         // Лог жизненного цикла PiP (adb logcat -s PlayerPip): задачи, служебные запуски, кто закрывает плеер
@@ -75,7 +75,7 @@ class PlayerActivity : AppCompatActivity() {
             Log.i(PIP_TAG, "restore: pip=${pip?.hashCode()} task=${pip?.taskId}")
             pip ?: return false
             pip.startActivity(
-                Intent(pip, PlayerActivity::class.java)
+                Intent(pip, pip.javaClass) // тот же компонент (PlayerAskActivity тоже), иначе это новый запуск
                     .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
                     .putExtra(EXTRA_RESTORE_PIP, true)
             )

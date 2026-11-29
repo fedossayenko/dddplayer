@@ -207,6 +207,13 @@ when your intent has no data, and your own extras win over the player's with the
 mutable and explicit to your own activity. It is used only when the app that started the player (`startActivityForResult`)
 made it. A translucent activity leaves the player paused under it; Back returns to it.
 
+Fire TV: the remote's microphone key goes to Alexa in every app. To get it in the player (while paused, like the search key),
+start the component `top.rootu.dddplayer/.ui.PlayerAskActivity` instead of the package or `PlayerActivity`
+(`intent.setClassName("top.rootu.dddplayer", "top.rootu.dddplayer.ui.PlayerAskActivity")`, still with
+`startActivityForResult`). It is the same player with the same extras and result; only its manifest entry carries Fire OS's
+`can_accept_voice_input`. Start it only together with `ask_intent`: there the key never reaches Alexa, so without
+`ask_intent` it does nothing. Check that it exists (`resolveActivity`) and fall back to the package for older versions.
+
 Caveat: on Android 14+ the start may be blocked by the background activity launch rules (the player does not pass
 `ActivityOptions` that grant its foreground state to the PendingIntent); this was not checked on Android 14 devices.
 

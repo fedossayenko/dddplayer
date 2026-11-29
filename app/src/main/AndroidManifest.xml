@@ -343,6 +343,21 @@
             </intent-filter>
         </activity>
 
+        <!-- Тот же плеер для приложений с ask_intent (явный запуск, без фильтров). Атрибуты как у PlayerActivity.
+             Fire OS: кнопка микрофона пульта приходит сюда, а не в Alexa (важно само наличие ключа) -->
+        <activity
+            android:name=".ui.PlayerAskActivity"
+            android:exported="true"
+            android:taskAffinity="top.rootu.dddplayer.player"
+            android:screenOrientation="landscape"
+            android:supportsPictureInPicture="true"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|navigation">
+            <meta-data
+                android:name="can_accept_voice_input"
+                android:value="true" />
+        </activity>
+
         <!-- Activity для настройки VR профиля (прозрачная тема) -->
         <activity
             android:name=".ui.VrConfigActivity"

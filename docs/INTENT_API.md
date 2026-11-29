@@ -104,6 +104,13 @@ callingPackage`). На паузе (`PlayerActivity.canAsk`) через 5 с по
 подставляется по правилам `Intent.fillIn` без флагов: data - только если ее нет у PendingIntent, extras вызвавшего
 приложения важнее. ActivityOptions для фонового запуска (Android 14+) не передаются: это известное ограничение.
 
+Кнопка микрофона Fire TV (322) приходит только в `PlayerAskActivity`: это подкласс `PlayerActivity` без своей логики,
+в манифесте с теми же атрибутами (задача, PiP, configChanges), без фильтров и с meta-data `can_accept_voice_input`.
+Ключ Fire OS не документирован и забирает кнопку у Alexa целиком, поэтому его нет у `PlayerActivity`: обычный запуск ведет
+себя как раньше, а `PlayerAskActivity` явно запускают приложения с `ask_intent`. Не activity-alias: у задачи с alias
+компонент - targetActivity, и meta-data, найденная по нему, была бы от `PlayerActivity`. Разворачивание PiP запускает
+класс окна PiP (`pip.javaClass`), чтобы попасть в тот же компонент.
+
 ## Дорожки фильма/сериала (`IntentUtils.parseTitleTracks`)
 
 `audio_lang` (`parseAudioLanguages`) задает языки аудио этого запуска поверх настройки. `audio_track`, `subtitle_track`
