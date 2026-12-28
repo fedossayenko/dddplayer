@@ -53,6 +53,17 @@ object PlaybackErrorLogic {
     }
 
     /**
+     * end_by результата для вызвавшего приложения: видео закончилось само, вышло время `stop_after_ms`, плеер закрыли
+     * на ошибке воспроизведения ([failed]: видео так и не пошло или встало) или просто закрыли.
+     */
+    fun endBy(completed: Boolean, limitReached: Boolean, failed: Boolean): String = when {
+        completed -> "completion"
+        limitReached -> "limit"
+        failed -> "error"
+        else -> "user"
+    }
+
+    /**
      * Формат не разобран (контейнер или манифест, коды 3001–3004): видео можно открыть в другом плеере.
      * Сюда попадает и Blu-ray .m2ts по ссылке без расширения: после ошибки контейнера плеер пробует HLS и получает 3002.
      */

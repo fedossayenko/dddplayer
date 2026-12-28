@@ -71,7 +71,9 @@ HLS (`application/vnd.apple.mpegurl`, `application/x-mpegURL`), `application/das
 | `data` | Uri | URI текущего (последнего) элемента |
 | `position` | Long | Позиция в мс. При завершении видео равна длительности |
 | `duration` | Long | Длительность в мс |
-| `end_by` | String | `completion` (видео закончилось само; при `return_result` активити закрывается), `limit` (вышло время `stop_after_ms`) или `user` |
+| `end_by` | String | `completion` (видео закончилось само; при `return_result` активити закрывается), `limit` (вышло время `stop_after_ms`), `error` (закрыли, пока плеер стоит на ошибке: `player.playerError`, его снимает новый `prepare`; `PlaybackErrorLogic.endBy`) или `user` |
+| `error_code` | Int | Только при `end_by = error`: `PlaybackException.errorCode` |
+| `error_name` | String | Только при `end_by = error`: `PlaybackException.errorCodeName` |
 | `audio_track` | String | `TrackLogic.audioTrackSignature` текущей дорожки |
 | `subtitle_track` | String | `TrackLogic.subtitleTrackSignature` (или `off`), только если в видео есть субтитры |
 | `speed` | Float | Только если скорость выбрана (`speedFromDefault == false`) |

@@ -39,6 +39,7 @@ import androidx.media3.common.util.UnstableApi
 import top.rootu.dddplayer.BuildConfig
 import top.rootu.dddplayer.R
 import top.rootu.dddplayer.data.SettingsRepository
+import top.rootu.dddplayer.logic.PlaybackErrorLogic
 import top.rootu.dddplayer.utils.IntentUtils
 import top.rootu.dddplayer.viewmodel.PlayerViewModel
 import java.lang.ref.WeakReference
@@ -589,12 +590,16 @@ open class PlayerActivity : AppCompatActivity() {
         viewModel.saveCurrentSettings()
         if (shouldReturnResult) {
             val resultIntent = playbackState("top.rootu.dddplayer.intent.result.VIEW")
-            // Сообщаем, закончилось ли видео само ("completion"), вышло время ("limit") или закрыл юзер ("user")
-            resultIntent.putExtra("end_by", when {
-                isCompleted -> "completion"
-                isLimitReached -> "limit"
-                else -> "user"
-            })
+            // Сообщаем, закончилось ли видео само ("completion"), вышло время ("limit"), плеер закрыли на ошибке
+            // ("error" и ее код: неудачный запуск не выглядит как выход) или закрыл юзер ("user").
+            // Ошибку берем у плеера: новый prepare (переход по плейлисту, восстановление) ее снимает, а fatalError нет
+            val error = viewModel.player?.playerError
+            val endBy = PlaybackErrorLogic.endBy(isCompleted, isLimitReached, error != null)
+            resultIntent.putExtra("end_by", endBy)
+            if (endBy == "error" && error != null) {
+                resultIntent.putExtra(IntentUtils.EXTRA_ERROR_CODE, error.errorCode)
+                resultIntent.putExtra(IntentUtils.EXTRA_ERROR_NAME, error.errorCodeName)
+            }
             setResult(RESULT_OK, resultIntent)
         }
     }

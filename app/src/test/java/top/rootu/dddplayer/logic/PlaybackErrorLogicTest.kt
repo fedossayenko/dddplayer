@@ -22,6 +22,15 @@ class PlaybackErrorLogicTest {
     )
 
     @Test
+    fun `end_by tells a failed playback from a user's exit`() {
+        assertEquals("user", PlaybackErrorLogic.endBy(completed = false, limitReached = false, failed = false))
+        assertEquals("error", PlaybackErrorLogic.endBy(completed = false, limitReached = false, failed = true))
+        // Досмотрено или вышло время - так и говорим, даже если потом была ошибка
+        assertEquals("completion", PlaybackErrorLogic.endBy(completed = true, limitReached = false, failed = true))
+        assertEquals("limit", PlaybackErrorLogic.endBy(completed = false, limitReached = true, failed = true))
+    }
+
+    @Test
     fun `cause chain ends with the real reason`() {
         val lines = PlaybackErrorLogic.causeLines(contentError(IOException("read failed: EIO (I/O error)")))
         assertEquals(listOf("IOException: read failed: EIO (I/O error)"), lines)

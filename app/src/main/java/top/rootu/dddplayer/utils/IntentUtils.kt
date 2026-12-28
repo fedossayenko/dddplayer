@@ -31,6 +31,9 @@ object IntentUtils {
     // Плеер возвращает текущие в результате теми же ключами
     const val EXTRA_AUDIO_TRACK = "audio_track"       // подпись аудиодорожки (TrackLogic.audioTrackSignature)
     const val EXTRA_SUBTITLE_TRACK = "subtitle_track" // подпись субтитров (TrackLogic.subtitleTrackSignature) или "off"
+    // В результате при end_by "error": код ошибки плеера (PlaybackException.errorCode) и его имя (errorCodeName)
+    const val EXTRA_ERROR_CODE = "error_code"
+    const val EXTRA_ERROR_NAME = "error_name"
     const val EXTRA_SPEED = "speed"                    // скорость воспроизведения
     // Для внешних приложений (с return_result): позиция, пока идет видео - широковещательным ACTION_PROGRESS
     // приложению, которое запустило плеер. Результат приходит только при закрытии, а выключение питания его теряет
