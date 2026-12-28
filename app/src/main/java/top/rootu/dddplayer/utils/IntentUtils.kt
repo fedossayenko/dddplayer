@@ -46,6 +46,8 @@ object IntentUtils {
 
     // Для внешних приложений: сколько мс еще можно смотреть (PlayLimit), потом плеер закрывается с end_by "limit"
     const val EXTRA_STOP_AFTER = "stop_after_ms"
+    // Для внешних приложений: остановиться в конце текущего элемента (серии), следующий не запускать
+    const val EXTRA_STOP_AFTER_ITEM = "stop_after_item"
     // Для внешних приложений: PendingIntent экрана «Спросить об этом моменте» (строка на экране паузы, кнопка микрофона)
     const val EXTRA_ASK_INTENT = "ask_intent"
     const val EXTRA_AUDIO_LANGUAGE = "audio_language"
@@ -56,6 +58,14 @@ object IntentUtils {
         val extras = intent.extras ?: return null
         if (!extras.containsKey(EXTRA_STOP_AFTER)) return null
         return getLongExtraCompat(extras, EXTRA_STOP_AFTER, Long.MIN_VALUE).takeIf { it != Long.MIN_VALUE }
+    }
+
+    /** Остановиться в конце текущего элемента (Boolean или строка "true"). */
+    @Suppress("DEPRECATION")
+    fun parseStopAfterItem(intent: Intent): Boolean = when (val v = intent.extras?.get(EXTRA_STOP_AFTER_ITEM)) {
+        is Boolean -> v
+        is String -> v.toBoolean()
+        else -> false
     }
 
     /**

@@ -71,7 +71,7 @@ HLS (`application/vnd.apple.mpegurl`, `application/x-mpegURL`), `application/das
 | `data` | Uri | URI текущего (последнего) элемента |
 | `position` | Long | Позиция в мс. При завершении видео равна длительности |
 | `duration` | Long | Длительность в мс |
-| `end_by` | String | `completion` (видео закончилось само; при `return_result` активити закрывается), `limit` (вышло время `stop_after_ms`), `error` (закрыли, пока плеер стоит на ошибке: `player.playerError`, его снимает новый `prepare`, и переход к соседнему элементу тоже: `PlaylistStepLogic`; `PlaybackErrorLogic.endBy`) или `user` (и когда с экрана ошибки открыли другой плеер: это выбор пользователя) |
+| `end_by` | String | `completion` (видео закончилось само; при `return_result` активити закрывается), `limit` (вышло время `stop_after_ms` или таймера сна, остановка в конце элемента), `error` (закрыли, пока плеер стоит на ошибке: `player.playerError`, его снимает новый `prepare`, и переход к соседнему элементу тоже: `PlaylistStepLogic`; `PlaybackErrorLogic.endBy`) или `user` (и когда с экрана ошибки открыли другой плеер: это выбор пользователя) |
 | `error_code` | Int | Только при `end_by = error`: `PlaybackException.errorCode` |
 | `error_name` | String | Только при `end_by = error`: `PlaybackException.errorCodeName` |
 | `audio_track` | String | `TrackLogic.audioTrackSignature` текущей дорожки |
@@ -94,6 +94,26 @@ HLS (`application/vnd.apple.mpegurl`, `application/x-mpegURL`), `application/das
 0 и меньше `PlayerActivity.handleIntent` обрабатывает сам: плеер закрывается, не загружая видео (результат без `data`).
 Остаток сохраняется в `onSaveInstanceState` (`PlayerViewModel.playLimitLeftMs`), и после смерти процесса новый ViewModel
 получает его обратно (`restorePlayLimit`): ограничение не пропадает.
+
+## До конца серии (`stop_after_item`) и таймер сна
+
+`IntentUtils.parseStopAfterItem` (Boolean или строка) → `PlayerViewModel.setStopAtItemEnd` → ExoPlayer
+`pauseAtEndOfMediaItems` (и у нового плеера после смены настроек). Плеер встает в конце элемента, не переходя к следующему;
+`onPlayWhenReadyChanged` с `PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM` при наличии следующего
+(`PlaybackStopLogic.stopsAtItemEnd`) → `limitReached`, `end_by = limit`, позиция = длительность этого элемента. Последний
+элемент заканчивается как обычно (`completion`). Карточка следующей серии при этом не показывается (ее отсчет запустил бы
+следующую), остается кнопка «Следующая серия».
+
+Таймер сна в меню плеера (`PlayerFragment.showSleepTimerMenu`): Выкл · До конца серии (то же, что `stop_after_item`) ·
+30/60/90 мин. Минуты - второй `PlayLimit` (`sleepLimit`, пауза не считается) рядом с `stop_after_ms`: `limitRunnable` ставится
+на меньший остаток (`PlaybackStopLogic.leftMs`), так что таймер не продлевает время, данное приложением. На карточке
+следующей серии Вниз - «Остановить» (`PlayerViewModel.stopHere`): плеер закрывается сразу, `end_by = limit`. Остаток таймера
+и «до конца серии» сохраняются в `onSaveInstanceState`.
+
+Экран держится включенным только пока видео идет или грузится (`PlaybackStopLogic.keepScreenOn` →
+`PlayerViewModel.keepScreenOn` → `keepScreenOn` корневой вьюхи `PlayerFragment`). На паузе, после конца и на ошибке экран
+отпускается: через тайм-аут системы приходят заставка и сон, забытая пауза не держит экран всю ночь. Плеер на долгой паузе
+сам не закрывается.
 
 ## Спросить об этом моменте (`ask_intent`)
 

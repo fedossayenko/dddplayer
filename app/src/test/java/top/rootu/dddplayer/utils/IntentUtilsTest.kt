@@ -118,6 +118,15 @@ class IntentUtilsTest {
     }
 
     @Test
+    fun `stop after this item`() {
+        fun stop(block: Intent.() -> Unit) = IntentUtils.parseStopAfterItem(Intent(Intent.ACTION_VIEW).apply(block))
+        assertEquals(false, stop {})
+        assertEquals(true, stop { putExtra("stop_after_item", true) })
+        assertEquals(true, stop { putExtra("stop_after_item", "true") })
+        assertEquals(false, stop { putExtra("stop_after_item", false) })
+    }
+
+    @Test
     fun `ask intent only when the calling app made it`() {
         val own = PendingIntent.getActivity(context, 0, Intent("ask").setClassName(context.packageName, "Ask"), 0)
         val intent = Intent(Intent.ACTION_VIEW).putExtra("ask_intent", own)

@@ -729,6 +729,7 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
                 "speed" -> showPlaybackSpeedMenu()
                 "resize" -> showResizeMenu()
                 "aspect" -> showAspectRatioMenu()
+                "sleep" -> showSleepTimerMenu()
                 "quick_settings" -> {
                     sideMenuDialog?.dismiss()
                     viewModel.prepareSettingsPanel()
@@ -877,6 +878,18 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
             // После закрытия возвращаемся в меню скорости (sideMenuDialog все еще открыт)
             onDismiss = { showPlaybackSpeedMenu(SPEED_MENU_CUSTOM) }
         )
+    }
+
+    // Таймер сна: выкл, до конца серии, 30/60/90 мин просмотра (остановка с end_by "limit")
+    private fun showSleepTimerMenu() {
+        showSideMenu(getString(R.string.sleep_timer), viewModel.getSleepTimerMenuItems(requireContext())) { selected ->
+            if (selected == null) {
+                showMainMenu("sleep")
+            } else {
+                viewModel.setSleepTimer(selected.id)
+                sideMenuDialog?.dismiss()
+            }
+        }
     }
 
     private fun showAspectRatioMenu() {
@@ -1173,13 +1186,16 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
             // Сбрасываем таймер затемнения при снятии/постановке на паузу
             resetDimTimer()
         }
-        // Отрезок для кнопки «Пропустить» (заставка, титры); финальные титры перед следующей серией - карточка
+        // Экран держим включенным, только пока видео идет: на паузе приходят заставка и сон системы
+        viewModel.keepScreenOn.observe(viewLifecycleOwner) { view?.keepScreenOn = it }
+        // Отрезок для кнопки «Пропустить» (заставка, титры); финальные титры перед следующей серией - карточка.
+        // «До конца серии»: карточки нет (она запустила бы следующую), остается кнопка
         viewModel.skipSegment.observe(viewLifecycleOwner) { segment ->
             val p = viewModel.player
             val toNext = segment != null && p != null && p.hasNextMediaItem() && SkipSegmentLogic.runsToEnd(segment, p.duration)
             nextCardHandler.removeCallbacks(nextCardTick)
             if (segment == null) nextCardDismissed = null
-            if (toNext && segment != nextCardDismissed && viewModel.isNextCardEnabled()) {
+            if (toNext && segment != nextCardDismissed && viewModel.isNextCardEnabled() && !viewModel.isStoppingAtItemEnd()) {
                 ui.showSkipButton(null, false)
                 nextCardLeft = NEXT_CARD_SECONDS
                 ui.showNextCard(viewModel.getAdjacentPlaylistItem(true), nextCardLeft)

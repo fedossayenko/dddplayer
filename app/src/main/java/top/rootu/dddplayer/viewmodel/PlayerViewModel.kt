@@ -34,6 +34,7 @@ import top.rootu.dddplayer.R
 import top.rootu.dddplayer.data.SettingsRepository
 import top.rootu.dddplayer.data.VideoSettings
 import top.rootu.dddplayer.logic.AnaglyphLogic
+import top.rootu.dddplayer.logic.PlaybackStopLogic
 import top.rootu.dddplayer.logic.PlaylistStepLogic
 import top.rootu.dddplayer.logic.PlayLimit
 import top.rootu.dddplayer.logic.SettingsMutator
@@ -138,6 +139,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     // --- LiveData ---
     private val _isPlaying = MutableLiveData<Boolean>()
     val isPlaying: LiveData<Boolean> = _isPlaying
+    // Держать экран включенным (PlaybackStopLogic.keepScreenOn): на паузе нет
+    private val _keepScreenOn = MutableLiveData(false)
+    val keepScreenOn: LiveData<Boolean> = _keepScreenOn
     private val _afrTriggerEvent = MutableLiveData<Format>()
     val afrTriggerEvent: LiveData<Format> = _afrTriggerEvent
 
@@ -365,6 +369,10 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     // Сколько еще можно смотреть (stop_after_ms); null - без ограничения
     private var playLimit: PlayLimit? = null
+    // Таймер сна из меню (минуты просмотра) и «до конца серии» (меню, stop_after_item); stop_after_ms они не снимают
+    private var sleepLimit: PlayLimit? = null
+    private var sleepMinutes: Int? = null // пункт меню, с которого таймер начат
+    private var stopAtItemEnd = false
     private val _limitReached = MutableLiveData<Event<Unit>>()
     val limitReached: LiveData<Event<Unit>> = _limitReached
     private val limitRunnable = Runnable { _limitReached.value = Event(Unit) }
@@ -384,10 +392,47 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun updatePlayLimit(isPlaying: Boolean) {
         handler.removeCallbacks(limitRunnable)
-        val limit = playLimit ?: return
         val now = SystemClock.elapsedRealtime()
-        limit.onPlaying(isPlaying, now)
-        if (isPlaying) handler.postDelayed(limitRunnable, limit.leftMs(now))
+        playLimit?.onPlaying(isPlaying, now)
+        sleepLimit?.onPlaying(isPlaying, now)
+        val left = PlaybackStopLogic.leftMs(playLimit?.leftMs(now), sleepLimit?.leftMs(now)) ?: return
+        if (isPlaying) handler.postDelayed(limitRunnable, left)
+    }
+
+    /** Таймер сна: PlaybackStopLogic.SLEEP_OFF, SLEEP_ITEM или число минут просмотра. */
+    fun setSleepTimer(choice: String) {
+        sleepMinutes = choice.toIntOrNull()
+        sleepLimit = sleepMinutes?.let { PlayLimit(it * 60_000L) }
+        setStopAtItemEnd(choice == PlaybackStopLogic.SLEEP_ITEM)
+        updatePlayLimit(player?.isPlaying == true)
+    }
+
+    /** Остановиться в конце текущего элемента: плеер встает там сам (pauseAtEndOfMediaItems), см. onPlayWhenReadyChanged. */
+    fun setStopAtItemEnd(stop: Boolean) {
+        stopAtItemEnd = stop
+        player?.pauseAtEndOfMediaItems = stop
+    }
+
+    fun isStoppingAtItemEnd(): Boolean = stopAtItemEnd
+
+    /** Остаток таймера сна (для сохранения состояния активити); null - таймер не идет. */
+    fun sleepLeftMs(): Long? = sleepLimit?.leftMs(SystemClock.elapsedRealtime())
+
+    fun restoreSleepTimer(leftMs: Long) {
+        if (sleepLimit != null) return
+        sleepLimit = PlayLimit(leftMs)
+        updatePlayLimit(player?.isPlaying == true)
+    }
+
+    /** «Остановить» на карточке следующей серии: закрываемся сейчас, следующая серия не запускается (end_by "limit"). */
+    fun stopHere() {
+        _limitReached.value = Event(Unit)
+    }
+
+    private fun updateKeepScreenOn() {
+        val p = player
+        val keep = p != null && PlaybackStopLogic.keepScreenOn(p.playWhenReady, p.playbackState)
+        if (_keepScreenOn.value != keep) _keepScreenOn.value = keep
     }
 
     private val progressUpdater = object : Runnable {
@@ -436,6 +481,14 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             updateProgressUpdaterState()
         }
 
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            updateKeepScreenOn()
+            // «До конца серии»: плеер встал в конце элемента, следующий не запускаем
+            if (PlaybackStopLogic.stopsAtItemEnd(stopAtItemEnd, reason, player?.hasNextMediaItem() == true)) {
+                _limitReached.value = Event(Unit)
+            }
+        }
+
         // На паузе буфер продолжает загружаться: обновляем его, пока идет загрузка
         override fun onIsLoadingChanged(isLoading: Boolean) {
             updateProgressUpdaterState()
@@ -443,6 +496,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
         override fun onPlaybackStateChanged(playbackState: Int) {
             _isBuffering.value = (playbackState == Player.STATE_BUFFERING)
+            updateKeepScreenOn()
             if (playbackState == Player.STATE_READY) {
                 ioRetryCount = 0 // Сброс счетчика, если видео успешно заиграло
                 // Плеер снова готов (например, prepare в onStart после ошибки в фоне): старая ошибка
@@ -540,6 +594,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             // Принудительно обновляем UI состояние
             _isPlaying.postValue(newPlayer.isPlaying)
             updatePlayLimit(newPlayer.isPlaying) // прежний плеер освобожден без onIsPlayingChanged
+            newPlayer.pauseAtEndOfMediaItems = stopAtItemEnd
+            handler.post { updateKeepScreenOn() }
             _duration.postValue(newPlayer.duration)
         }
 
@@ -1656,6 +1712,36 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    private fun getSleepTimerLabel(context: Context): String {
+        val left = sleepLeftMs()
+        return when {
+            stopAtItemEnd -> context.getString(R.string.sleep_timer_item)
+            left != null -> context.getString(R.string.sleep_timer_left, ((left + 59_999L) / 60_000L).toInt())
+            else -> context.getString(R.string.sleep_timer_off)
+        }
+    }
+
+    fun getSleepTimerMenuItems(context: Context): List<MenuItem> {
+        val left = sleepLeftMs()
+        val off = MenuItem(
+            PlaybackStopLogic.SLEEP_OFF, context.getString(R.string.sleep_timer_off),
+            isSelected = !stopAtItemEnd && left == null
+        )
+        val item = MenuItem(
+            PlaybackStopLogic.SLEEP_ITEM, context.getString(R.string.sleep_timer_item),
+            context.getString(R.string.sleep_timer_item_desc), isSelected = stopAtItemEnd
+        )
+        // У выбранного пункта минут - остаток (после смерти процесса таймер восстановлен без пункта)
+        val minutes = PlaybackStopLogic.SLEEP_MINUTES.map {
+            val chosen = left != null && it == sleepMinutes
+            MenuItem(
+                it.toString(), context.getString(R.string.sleep_timer_minutes, it),
+                if (chosen) getSleepTimerLabel(context) else null, isSelected = chosen
+            )
+        }
+        return listOf(off, item) + minutes
+    }
+
     fun getMainMenuItems(context: Context): List<MenuItem> {
         val currentAudioName = currentAudioTrack.value?.let { TrackLogic.buildTrackLabel(it, context) } ?: ""
         val currentSubtitleName = currentSubtitleTrack.value?.let { TrackLogic.buildTrackLabel(it, context) } ?: ""
@@ -1691,6 +1777,12 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 context.getString(R.string.aspect_ratio),
                 getAspectRatioLabel(context, _aspectRatioMode.value ?: AspectRatioMode.AUTO),
                 R.drawable.ic_aspect_ratio
+            ),
+            MenuItem(
+                "sleep",
+                context.getString(R.string.sleep_timer),
+                getSleepTimerLabel(context),
+                R.drawable.ic_sleep_timer
             ),
             MenuItem(
                 "quick_settings",

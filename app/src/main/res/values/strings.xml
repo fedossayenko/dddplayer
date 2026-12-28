@@ -552,5 +552,12 @@
     <string name="pref_next_card">Next episode card</string>
     <string name="pref_next_card_desc">At the final credits (when the app that opened the video sends their time): the next episode with its picture, playing in 8 s. Back watches the credits</string>
     <string name="next_card_in">Next episode in %1$d s</string>
-    <string name="next_card_hint">OK: play now · Back: watch the credits</string>
+    <string name="next_card_hint">OK: play now · Down: stop here · Back: watch the credits</string>
+    <!-- Таймер сна в меню плеера -->
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="sleep_timer_off">Off</string>
+    <string name="sleep_timer_item">End of episode</string>
+    <string name="sleep_timer_item_desc">Stops when this video ends, the next one won\'t start</string>
+    <string name="sleep_timer_minutes">%1$d min</string>
+    <string name="sleep_timer_left">%1$d min left</string>
 </resources>

@@ -102,6 +102,11 @@ class PlayerInputHandler(
         ) {
             return true
         }
+        // Карточка следующей серии: Вниз - «Остановить», следующая серия не запускается
+        if (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN && ui.isNextCardShown && !ui.controlsView.isVisible) {
+            viewModel.stopHere()
+            return true
+        }
 
         when (event.keyCode) {
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {

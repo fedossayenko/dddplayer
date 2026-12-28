@@ -521,5 +521,12 @@
     <string name="pref_next_card">Картка наступнай серыі</string>
     <string name="pref_next_card_desc">На фінальных тытрах (калі праграма, якая адкрыла відэа, перадала іх час): наступная серыя з кадрам, запуск праз 8 с. Назад - глядзець тытры</string>
     <string name="next_card_in">Наступная серыя праз %1$d с</string>
-    <string name="next_card_hint">OK - зараз · Назад - глядзець тытры</string>
+    <string name="next_card_hint">OK - зараз · Уніз - спыніць · Назад - глядзець тытры</string>
+    <!-- Таймер сна в меню плеера -->
+    <string name="sleep_timer">Таймер сну</string>
+    <string name="sleep_timer_off">Выкл</string>
+    <string name="sleep_timer_item">Да канца серыі</string>
+    <string name="sleep_timer_item_desc">Спыніцца ў канцы гэтага відэа, наступнае не запусціцца</string>
+    <string name="sleep_timer_minutes">%1$d хв</string>
+    <string name="sleep_timer_left">Засталося %1$d хв</string>
 </resources>

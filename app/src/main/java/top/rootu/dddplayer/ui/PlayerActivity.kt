@@ -55,6 +55,9 @@ open class PlayerActivity : AppCompatActivity() {
         private const val PROGRESS_INTERVAL_MS = 30_000L
         // Остаток stop_after_ms в сохраненном состоянии
         private const val STATE_STOP_AFTER_LEFT = "stop_after_left_ms"
+        // Таймер сна из меню и «до конца серии» в сохраненном состоянии
+        private const val STATE_SLEEP_LEFT = "sleep_left_ms"
+        private const val STATE_STOP_AFTER_ITEM = "stop_after_item"
 
         // Пометка интента, которым разворачиваем окно PiP (не новое видео)
         private const val EXTRA_RESTORE_PIP = "top.rootu.dddplayer.extra.RESTORE_PIP"
@@ -312,8 +315,7 @@ open class PlayerActivity : AppCompatActivity() {
             return
         }
 
-        // Держим экран включенным
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // Экран держит включенным PlayerFragment, пока видео идет (PlayerViewModel.keepScreenOn): на паузе он отпускается
 
         // Настройка полноэкранного режима (поддержка вырезов/челок)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -369,6 +371,11 @@ open class PlayerActivity : AppCompatActivity() {
             if (savedInstanceState.containsKey(STATE_STOP_AFTER_LEFT)) {
                 viewModel.restorePlayLimit(savedInstanceState.getLong(STATE_STOP_AFTER_LEFT))
             }
+            // Таймер сна и «до конца серии» тоже
+            if (savedInstanceState.containsKey(STATE_SLEEP_LEFT)) {
+                viewModel.restoreSleepTimer(savedInstanceState.getLong(STATE_SLEEP_LEFT))
+            }
+            if (savedInstanceState.getBoolean(STATE_STOP_AFTER_ITEM)) viewModel.setStopAtItemEnd(true)
             askIntent = IntentUtils.parseAskIntent(intent, callingPackage)
         }
         viewModel.playerRecreatedEvent.observe(this) { player ->
@@ -395,7 +402,11 @@ open class PlayerActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        if (!isTrampoline) viewModel.playLimitLeftMs()?.let { outState.putLong(STATE_STOP_AFTER_LEFT, it) }
+        if (!isTrampoline) {
+            viewModel.playLimitLeftMs()?.let { outState.putLong(STATE_STOP_AFTER_LEFT, it) }
+            viewModel.sleepLeftMs()?.let { outState.putLong(STATE_SLEEP_LEFT, it) }
+            outState.putBoolean(STATE_STOP_AFTER_ITEM, viewModel.isStoppingAtItemEnd())
+        }
     }
 
     override fun onDestroy() {
@@ -489,6 +500,7 @@ open class PlayerActivity : AppCompatActivity() {
                 return
             }
             viewModel.setStopAfter(stopAfter)
+            viewModel.setStopAtItemEnd(IntentUtils.parseStopAfterItem(intent))
             askIntent = IntentUtils.parseAskIntent(intent, callingPackage)
             viewModel.loadMedia(playlist, startIndex, forceM3uProbe = IntentUtils.isForceM3u(intent))
         }

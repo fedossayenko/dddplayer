@@ -103,6 +103,7 @@ A single link to an `.m3u`/`.m3u8` file is checked automatically: an M3U channel
 | `return_result`| Boolean | If true, the player returns the playback result to the calling app (see below). |
 | `return_progress`| Boolean | With `return_result`: also report the position while playing (see below). |
 | `stop_after_ms` | Long | Playing time left, over the whole playlist (pauses and buffering don't count). When it is used up the player closes with its usual result and `end_by` = `limit`; 0 (or less): it closes at once without playing. |
+| `stop_after_item` | Boolean | Stop at the end of the current item: the next one in the playlist doesn't start, the player closes with its usual result and `end_by` = `limit` (the last item ends with `completion` as usual). The viewer can change it in the player's menu (Sleep timer). |
 | `ask_intent` | PendingIntent | The caller's screen for "Ask about this moment" (see below). |
 
 #### Subtitles (Single Video)
@@ -176,7 +177,7 @@ When started with `startActivityForResult` and `return_result = true`, the playe
 | `data` | Uri | URI of the current (last played) item. |
 | `position` | Long | Playback position in milliseconds (equals the duration when the video ended). |
 | `duration` | Long | Video duration in milliseconds. |
-| `end_by` | String | `completion` if the video finished (the player closes automatically), `limit` if `stop_after_ms` was used up, `error` if it was closed on a playback error (the video didn't start or stopped), `user` if the user exited (also when the user left the error screen for another player: their choice). |
+| `end_by` | String | `completion` if the video finished (the player closes automatically), `limit` if `stop_after_ms` was used up or it stopped at the end of an item (`stop_after_item`, the menu's Sleep timer, "Down: stop here" on the next-episode card), `error` if it was closed on a playback error (the video didn't start or stopped), `user` if the user exited (also when the user left the error screen for another player: their choice). |
 | `error_code` | Int | With `end_by` = `error`: the player's error code (Media3 `PlaybackException.errorCode`, e.g. 3003). |
 | `error_name` | String | With `end_by` = `error`: that code's name (`ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED`). |
 | `audio_track` | String | Signature of the current audio track (see below). |
