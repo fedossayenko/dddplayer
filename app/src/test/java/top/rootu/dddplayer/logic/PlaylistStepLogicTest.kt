@@ -1,6 +1,7 @@
 package top.rootu.dddplayer.logic
 
 import android.os.Looper
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
 import com.google.common.util.concurrent.Futures
@@ -15,7 +16,11 @@ import org.robolectric.RobolectricTestRunner
 class PlaylistStepLogicTest {
 
     /** Плейлист из двух элементов на элементе [index], в состоянии [state]; пишет, что с ним делали. */
-    private class FakePlayer(private val state: Int, private val index: Int = 0) : SimpleBasePlayer(Looper.getMainLooper()) {
+    private class FakePlayer(
+        private val state: Int,
+        private val index: Int = 0,
+        private val failed: Boolean = state == Player.STATE_IDLE,
+    ) : SimpleBasePlayer(Looper.getMainLooper()) {
         val calls = mutableListOf<String>()
 
         override fun getState(): State = State.Builder()
@@ -23,6 +28,7 @@ class PlaylistStepLogicTest {
             .setPlaylist(listOf(MediaItemData.Builder("a").build(), MediaItemData.Builder("b").build()))
             .setCurrentMediaItemIndex(index)
             .setPlaybackState(state)
+            .setPlayerError(if (failed) PlaybackException("x", null, PlaybackException.ERROR_CODE_IO_UNSPECIFIED) else null)
             .build()
 
         override fun handlePrepare(): ListenableFuture<*> {
@@ -46,6 +52,13 @@ class PlaylistStepLogicTest {
     @Test
     fun `while playing only the seek`() {
         val player = FakePlayer(Player.STATE_READY)
+        PlaylistStepLogic.step(player, forward = true)
+        assertEquals(listOf("seek 1"), player.calls)
+    }
+
+    @Test
+    fun `idle without an error (onStop's deliberate stop, HDMI let go) - only the seek`() {
+        val player = FakePlayer(Player.STATE_IDLE, failed = false)
         PlaylistStepLogic.step(player, forward = true)
         assertEquals(listOf("seek 1"), player.calls)
     }
