@@ -176,7 +176,7 @@ intent.putParcelableArrayListExtra("video_list.subtitles", subsList)
 | `data` | Uri | URI текущего (последнего воспроизведенного) элемента. |
 | `position` | Long | Позиция в миллисекундах (при досмотре равна длительности). |
 | `duration` | Long | Длительность видео в миллисекундах. |
-| `end_by` | String | `completion` — видео досмотрено (плеер закрывается сам), `limit` — вышло время `stop_after_ms`, `error` — плеер закрыли на ошибке воспроизведения (видео не пошло или встало), `user` — пользователь вышел. |
+| `end_by` | String | `completion` — видео досмотрено (плеер закрывается сам), `limit` — вышло время `stop_after_ms`, `error` — плеер закрыли на ошибке воспроизведения (видео не пошло или встало), `user` — пользователь вышел (и когда с экрана ошибки ушел в другой плеер: это его выбор). |
 | `error_code` | Int | При `end_by` = `error`: код ошибки плеера (Media3 `PlaybackException.errorCode`, например 3003). |
 | `error_name` | String | При `end_by` = `error`: имя этого кода (`ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED`). |
 | `audio_track` | String | Подпись текущей аудиодорожки (см. ниже). |

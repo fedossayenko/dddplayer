@@ -6,7 +6,6 @@ import androidx.media3.common.SimpleBasePlayer
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -15,14 +14,14 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class PlaylistStepLogicTest {
 
-    /** Плейлист из двух элементов на первом, в состоянии [state]; пишет, что с ним делали. */
-    private class FakePlayer(private val state: Int) : SimpleBasePlayer(Looper.getMainLooper()) {
+    /** Плейлист из двух элементов на элементе [index], в состоянии [state]; пишет, что с ним делали. */
+    private class FakePlayer(private val state: Int, private val index: Int = 0) : SimpleBasePlayer(Looper.getMainLooper()) {
         val calls = mutableListOf<String>()
 
         override fun getState(): State = State.Builder()
             .setAvailableCommands(Player.Commands.Builder().addAllCommands().build())
             .setPlaylist(listOf(MediaItemData.Builder("a").build(), MediaItemData.Builder("b").build()))
-            .setCurrentMediaItemIndex(0)
+            .setCurrentMediaItemIndex(index)
             .setPlaybackState(state)
             .build()
 
@@ -52,9 +51,27 @@ class PlaylistStepLogicTest {
     }
 
     @Test
-    fun `no previous item - nothing`() {
+    fun `back to the previous item after an error - prepared too`() {
+        val player = FakePlayer(Player.STATE_IDLE, index = 1)
+        PlaylistStepLogic.step(player, forward = false)
+        assertEquals(listOf("seek 0", "prepare"), player.calls)
+    }
+
+    @Test
+    fun `no previous or next item - nothing`() {
+        val first = FakePlayer(Player.STATE_IDLE)
+        PlaylistStepLogic.step(first, forward = false)
+        assertEquals(emptyList<String>(), first.calls)
+        val last = FakePlayer(Player.STATE_IDLE, index = 1)
+        PlaylistStepLogic.step(last, forward = true)
+        assertEquals(emptyList<String>(), last.calls)
+    }
+
+    @Test
+    fun `a controller's next on an idle player (MediaSession) is prepared`() {
         val player = FakePlayer(Player.STATE_IDLE)
-        assertFalse(PlaylistStepLogic.step(player, forward = false))
-        assertEquals(emptyList<String>(), player.calls)
+        player.seekToNext()
+        PlaylistStepLogic.prepareIfIdle(player)
+        assertEquals(listOf("seek 1", "prepare"), player.calls)
     }
 }

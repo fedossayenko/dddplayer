@@ -68,6 +68,7 @@ import top.rootu.dddplayer.App.Companion.USER_AGENT
 import top.rootu.dddplayer.data.SettingsRepository
 import top.rootu.dddplayer.logic.AudioMixerLogic
 import top.rootu.dddplayer.logic.M3uParser
+import top.rootu.dddplayer.logic.PlaylistStepLogic
 import top.rootu.dddplayer.logic.StreamTypeLogic
 import top.rootu.dddplayer.logic.UnifiedMetadataReader
 import top.rootu.dddplayer.model.MediaItem
@@ -619,6 +620,27 @@ class PlayerManager(
                     override fun setPlaybackParameters(playbackParameters: PlaybackParameters) {
                         requestedSpeed = playbackParameters.speed
                         super.setPlaybackParameters(playbackParameters)
+                    }
+
+                    // Следующий/предыдущий от внешнего контроллера: после фатальной ошибки еще и prepare, как с пульта
+                    override fun seekToNext() {
+                        super.seekToNext()
+                        PlaylistStepLogic.prepareIfIdle(this)
+                    }
+
+                    override fun seekToNextMediaItem() {
+                        super.seekToNextMediaItem()
+                        PlaylistStepLogic.prepareIfIdle(this)
+                    }
+
+                    override fun seekToPrevious() {
+                        super.seekToPrevious()
+                        PlaylistStepLogic.prepareIfIdle(this)
+                    }
+
+                    override fun seekToPreviousMediaItem() {
+                        super.seekToPreviousMediaItem()
+                        PlaylistStepLogic.prepareIfIdle(this)
                     }
                 }
                 mediaSession = MediaSession.Builder(appContext, sessionPlayer)

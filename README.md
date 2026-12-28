@@ -176,7 +176,7 @@ When started with `startActivityForResult` and `return_result = true`, the playe
 | `data` | Uri | URI of the current (last played) item. |
 | `position` | Long | Playback position in milliseconds (equals the duration when the video ended). |
 | `duration` | Long | Video duration in milliseconds. |
-| `end_by` | String | `completion` if the video finished (the player closes automatically), `limit` if `stop_after_ms` was used up, `error` if it was closed on a playback error (the video didn't start or stopped), `user` if the user exited. |
+| `end_by` | String | `completion` if the video finished (the player closes automatically), `limit` if `stop_after_ms` was used up, `error` if it was closed on a playback error (the video didn't start or stopped), `user` if the user exited (also when the user left the error screen for another player: their choice). |
 | `error_code` | Int | With `end_by` = `error`: the player's error code (Media3 `PlaybackException.errorCode`, e.g. 3003). |
 | `error_name` | String | With `end_by` = `error`: that code's name (`ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED`). |
 | `audio_track` | String | Signature of the current audio track (see below). |
