@@ -221,6 +221,14 @@ class GlobalSettingsViewModel(application: Application) : AndroidViewModel(appli
         _isNextCardEnabled.value = enabled
     }
 
+    private val _isKeepScreenOnWhilePaused = MutableLiveData(repository.isKeepScreenOnWhilePaused())
+    val isKeepScreenOnWhilePaused: LiveData<Boolean> = _isKeepScreenOnWhilePaused
+
+    fun toggleKeepScreenOnWhilePaused(enabled: Boolean) {
+        repository.setKeepScreenOnWhilePaused(enabled)
+        _isKeepScreenOnWhilePaused.value = enabled
+    }
+
     fun toggleAutoSkipIntro(enabled: Boolean) {
         repository.setAutoSkipIntroEnabled(enabled)
         _isAutoSkipIntroEnabled.value = enabled

@@ -551,6 +551,8 @@
     <string name="pref_auto_skip_intro_desc">Skip the intro and the recap without the button, when the app that opened the video sends their times.</string>
     <string name="pref_next_card">Next episode card</string>
     <string name="pref_next_card_desc">At the final credits (when the app that opened the video sends their time): the next episode with its picture, playing in 8 s. Back watches the credits</string>
+    <string name="pref_keep_screen_paused">Keep the screen on while paused</string>
+    <string name="pref_keep_screen_paused_desc">Off: on pause the TV may show its screensaver and go to sleep (the screen stays on only while the video plays)</string>
     <string name="next_card_in">Next episode in %1$d s</string>
     <string name="next_card_hint">OK: play now · Down: stop here · Back: watch the credits</string>
     <!-- Таймер сна в меню плеера -->

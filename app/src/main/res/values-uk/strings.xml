@@ -520,6 +520,8 @@
     <string name="pref_auto_skip_intro_desc">Пропускати заставку й переказ попередніх серій без кнопки, якщо застосунок, що відкрив відео, передав їхній час.</string>
     <string name="pref_next_card">Картка наступної серії</string>
     <string name="pref_next_card_desc">На фінальних титрах (якщо застосунок, що відкрив відео, передав їхній час): наступна серія з кадром, запуск через 8 с. Назад - дивитися титри</string>
+    <string name="pref_keep_screen_paused">Не вимикати екран на паузі</string>
+    <string name="pref_keep_screen_paused_desc">Вимк: на паузі телевізор може ввімкнути заставку й заснути (екран тримається, лише поки відео йде)</string>
     <string name="next_card_in">Наступна серія через %1$d с</string>
     <string name="next_card_hint">OK - зараз · Вниз - зупинити · Назад - дивитися титри</string>
     <!-- Таймер сна в меню плеера -->

@@ -315,7 +315,8 @@ open class PlayerActivity : AppCompatActivity() {
             return
         }
 
-        // Экран держит включенным PlayerFragment, пока видео идет (PlayerViewModel.keepScreenOn): на паузе он отпускается
+        // Экран держит включенным PlayerFragment (PlayerViewModel.keepScreenOn): всегда или, без настройки
+        // keep_screen_on_paused, только пока видео идет
 
         // Настройка полноэкранного режима (поддержка вырезов/челок)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {

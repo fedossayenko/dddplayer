@@ -887,6 +887,8 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
                 showMainMenu("sleep")
             } else {
                 viewModel.setSleepTimer(selected.id)
+                // «До конца серии» во время отсчета карточки: она не должна запустить следующую серию
+                if (!viewModel.nextCardRuns()) nextCardToButton()
                 sideMenuDialog?.dismiss()
             }
         }
@@ -1186,7 +1188,7 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
             // Сбрасываем таймер затемнения при снятии/постановке на паузу
             resetDimTimer()
         }
-        // Экран держим включенным, только пока видео идет: на паузе приходят заставка и сон системы
+        // Экран держим включенным, пока видео идет; на паузе - по настройке (без нее приходят заставка и сон системы)
         viewModel.keepScreenOn.observe(viewLifecycleOwner) { view?.keepScreenOn = it }
         // Отрезок для кнопки «Пропустить» (заставка, титры); финальные титры перед следующей серией - карточка.
         // «До конца серии»: карточки нет (она запустила бы следующую), остается кнопка
@@ -1195,7 +1197,7 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
             val toNext = segment != null && p != null && p.hasNextMediaItem() && SkipSegmentLogic.runsToEnd(segment, p.duration)
             nextCardHandler.removeCallbacks(nextCardTick)
             if (segment == null) nextCardDismissed = null
-            if (toNext && segment != nextCardDismissed && viewModel.isNextCardEnabled() && !viewModel.isStoppingAtItemEnd()) {
+            if (toNext && segment != nextCardDismissed && viewModel.nextCardRuns()) {
                 ui.showSkipButton(null, false)
                 nextCardLeft = NEXT_CARD_SECONDS
                 ui.showNextCard(viewModel.getAdjacentPlaylistItem(true), nextCardLeft)
@@ -1844,6 +1846,11 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
     private val nextCardTick = object : Runnable {
         override fun run() {
             if (!ui.isNextCardShown) return
+            // «До конца серии» выбрали, пока шел отсчет: остается кнопка, следующую не запускаем
+            if (!viewModel.nextCardRuns()) {
+                nextCardToButton()
+                return
+            }
             if (viewModel.player?.isPlaying == true) nextCardLeft--
             if (nextCardLeft <= 0) {
                 ui.hideNextCard()
@@ -1852,6 +1859,17 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
             }
             ui.setNextCardSeconds(nextCardLeft)
             nextCardHandler.postDelayed(this, 1000)
+        }
+    }
+
+    // Карточка уходит без запуска следующей серии (Назад, «до конца серии»): остается кнопка «Следующая серия»
+    private fun nextCardToButton() {
+        nextCardHandler.removeCallbacks(nextCardTick)
+        if (!ui.isNextCardShown) return
+        ui.hideNextCard()
+        viewModel.skipSegment.value?.let { segment ->
+            nextCardDismissed = segment
+            ui.showSkipButton(segment, true)
         }
     }
 
@@ -1865,12 +1883,7 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
                     ui.hideControls()
                 } else if (ui.isNextCardShown) {
                     // Смотреть титры: карточка уходит, остается кнопка «Следующая серия»
-                    nextCardHandler.removeCallbacks(nextCardTick)
-                    ui.hideNextCard()
-                    viewModel.skipSegment.value?.let { segment ->
-                        nextCardDismissed = segment
-                        ui.showSkipButton(segment, true)
-                    }
+                    nextCardToButton()
                 } else if (shouldAskExitConfirmation()) {
                     // Первое нажатие только предупреждает, выход - повторным нажатием
                     lastExitBackPressMs = SystemClock.elapsedRealtime()
@@ -1896,6 +1909,7 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
         super.onResume()
         // Обновляем настройку свайпа при возврате на экран
         val settingsRepo = SettingsRepository.getInstance(requireContext().applicationContext)
+        viewModel.updateKeepScreenOn() // keep_screen_on_paused могли поменять в настройках
         swipeAction = settingsRepo.getHorizontalSwipeAction()
         verticalGesturesEnabled = settingsRepo.isVolumeBrightnessGesturesEnabled()
         hiddenControlButtons = settingsRepo.getHiddenControlButtons()

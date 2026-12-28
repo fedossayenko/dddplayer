@@ -40,6 +40,14 @@ class SettingsRepositoryTest {
     private fun SettingsRepository.order() = getAudioTrackStats().map { it.signature }
 
     @Test
+    fun `the screen stays on while paused by default, as before`() {
+        val repo = repo()
+        assertTrue(repo.isKeepScreenOnWhilePaused())
+        repo.setKeepScreenOnWhilePaused(false)
+        assertFalse(repo.isKeepScreenOnWhilePaused())
+    }
+
+    @Test
     fun `audio tracks are ordered by count, recent first on equal count`() {
         val repo = repo()
         repo.recordAudioTrackChoice("A", "Track A")

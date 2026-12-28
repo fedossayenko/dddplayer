@@ -548,6 +548,8 @@
     <string name="pref_auto_skip_intro_desc">Пропускать заставку и пересказ прошлых серий без кнопки, если приложение, открывшее видео, передало их время.</string>
     <string name="pref_next_card">Карточка следующей серии</string>
     <string name="pref_next_card_desc">На финальных титрах (если приложение, открывшее видео, передало их время): следующая серия с кадром, запуск через 8 с. Назад - смотреть титры</string>
+    <string name="pref_keep_screen_paused">Не гасить экран на паузе</string>
+    <string name="pref_keep_screen_paused_desc">Выкл: на паузе телевизор может включить заставку и уснуть (экран держится, только пока видео идет)</string>
     <string name="next_card_in">Следующая серия через %1$d с</string>
     <string name="next_card_hint">OK - сейчас · Вниз - остановить · Назад - смотреть титры</string>
     <!-- Таймер сна в меню плеера -->

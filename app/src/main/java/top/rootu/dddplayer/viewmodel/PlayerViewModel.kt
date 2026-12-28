@@ -139,7 +139,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     // --- LiveData ---
     private val _isPlaying = MutableLiveData<Boolean>()
     val isPlaying: LiveData<Boolean> = _isPlaying
-    // Держать экран включенным (PlaybackStopLogic.keepScreenOn): на паузе нет
+    // Держать экран включенным (PlaybackStopLogic.keepScreenOn): на паузе - по настройке keep_screen_on_paused
     private val _keepScreenOn = MutableLiveData(false)
     val keepScreenOn: LiveData<Boolean> = _keepScreenOn
     private val _afrTriggerEvent = MutableLiveData<Format>()
@@ -429,9 +429,11 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         _limitReached.value = Event(Unit)
     }
 
-    private fun updateKeepScreenOn() {
+    /** Также после возврата из настроек (keep_screen_on_paused могли поменять, пока плеер на паузе). */
+    fun updateKeepScreenOn() {
         val p = player
-        val keep = p != null && PlaybackStopLogic.keepScreenOn(p.playWhenReady, p.playbackState)
+        val keep = p != null &&
+            PlaybackStopLogic.keepScreenOn(p.playWhenReady, p.playbackState, repository.isKeepScreenOnWhilePaused())
         if (_keepScreenOn.value != keep) _keepScreenOn.value = keep
     }
 
@@ -1258,6 +1260,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun isNextCardEnabled() = repository.isNextCardEnabled()
+    /** Карточка следующей серии с отсчетом (PlaybackStopLogic.nextCardRuns): включена и нет «до конца серии». */
+    fun nextCardRuns() = PlaybackStopLogic.nextCardRuns(repository.isNextCardEnabled(), stopAtItemEnd)
 
     /** Пересказ, за которым сразу идет заставка: кнопка пропускает обе. */
     fun skipsIntroToo(segment: SkipSegment): Boolean =
@@ -1278,6 +1282,13 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         if (SkipSegmentLogic.active(segments, p.currentPosition) != segment) {
             _skipSegment.value = null
             return false
+        }
+        val runsToEnd = SkipSegmentLogic.runsToEnd(segment, p.duration)
+        if (PlaybackStopLogic.skipGoesToNext(stopAtItemEnd, p.hasNextMediaItem(), runsToEnd)) {
+            _skipSegment.value = null
+            setStopAtItemEnd(false)
+            nextTrack()
+            return true
         }
         val target = SkipSegmentLogic.target(segment, p.duration, segments) ?: return false
         _skipSegment.value = null

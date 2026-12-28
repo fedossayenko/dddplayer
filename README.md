@@ -103,7 +103,7 @@ A single link to an `.m3u`/`.m3u8` file is checked automatically: an M3U channel
 | `return_result`| Boolean | If true, the player returns the playback result to the calling app (see below). |
 | `return_progress`| Boolean | With `return_result`: also report the position while playing (see below). |
 | `stop_after_ms` | Long | Playing time left, over the whole playlist (pauses and buffering don't count). When it is used up the player closes with its usual result and `end_by` = `limit`; 0 (or less): it closes at once without playing. |
-| `stop_after_item` | Boolean | Stop at the end of the current item: the next one in the playlist doesn't start, the player closes with its usual result and `end_by` = `limit` (the last item ends with `completion` as usual). The viewer can change it in the player's menu (Sleep timer). |
+| `stop_after_item` | Boolean | Stop at the end of the current item: the next one in the playlist doesn't start, the player closes with its usual result and `end_by` = `limit` (the last item ends with `completion` as usual). The viewer can change it in the player's menu (Sleep timer); pressing "Next Episode" at the credits plays the next one and turns it off. |
 | `ask_intent` | PendingIntent | The caller's screen for "Ask about this moment" (see below). |
 
 #### Subtitles (Single Video)

@@ -83,6 +83,8 @@ class GlobalSettingsActivity : AppCompatActivity() {
     private lateinit var itemAutoSkipIntro: LinearLayout
     private lateinit var itemNextCard: LinearLayout
     private lateinit var switchNextCard: SwitchCompat
+    private lateinit var itemKeepScreenPaused: LinearLayout
+    private lateinit var switchKeepScreenPaused: SwitchCompat
     private lateinit var switchAutoSkipIntro: SwitchCompat
     private lateinit var textDecoderDesc: TextView
     private lateinit var textDecoderValue: TextView
@@ -358,6 +360,8 @@ class GlobalSettingsActivity : AppCompatActivity() {
         itemAutoSkipIntro = findViewById(R.id.item_auto_skip_intro)
         itemNextCard = findViewById(R.id.item_next_card)
         switchNextCard = findViewById(R.id.switch_next_card)
+        itemKeepScreenPaused = findViewById(R.id.item_keep_screen_paused)
+        switchKeepScreenPaused = findViewById(R.id.switch_keep_screen_paused)
         switchAutoSkipIntro = findViewById(R.id.switch_auto_skip_intro)
         textDecoderDesc = findViewById(R.id.text_decoder_desc)
         textDecoderValue = findViewById(R.id.text_decoder_value)
@@ -483,6 +487,9 @@ class GlobalSettingsActivity : AppCompatActivity() {
         }
         itemNextCard.setOnClickListener {
             settingsViewModel.toggleNextCard(!switchNextCard.isChecked)
+        }
+        itemKeepScreenPaused.setOnClickListener {
+            settingsViewModel.toggleKeepScreenOnWhilePaused(!switchKeepScreenPaused.isChecked)
         }
 
         // Downmix
@@ -746,6 +753,7 @@ class GlobalSettingsActivity : AppCompatActivity() {
         settingsViewModel.isAutoPipEnabled.observe(this) { switchAutoPip.isChecked = it }
         settingsViewModel.isAutoSkipIntroEnabled.observe(this) { switchAutoSkipIntro.isChecked = it }
         settingsViewModel.isNextCardEnabled.observe(this) { switchNextCard.isChecked = it }
+        settingsViewModel.isKeepScreenOnWhilePaused.observe(this) { switchKeepScreenPaused.isChecked = it }
         settingsViewModel.videoDecoderPriority.observe(this) { mode ->
             textDecoderValue.text = settingsViewModel.getDecoderValueString(mode)
             textDecoderDesc.setText(settingsViewModel.getDecoderDescResId(mode, video = true))

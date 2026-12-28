@@ -102,7 +102,11 @@ HLS (`application/vnd.apple.mpegurl`, `application/x-mpegURL`), `application/das
 `onPlayWhenReadyChanged` с `PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM` при наличии следующего
 (`PlaybackStopLogic.stopsAtItemEnd`) → `limitReached`, `end_by = limit`, позиция = длительность этого элемента. Последний
 элемент заканчивается как обычно (`completion`). Карточка следующей серии при этом не показывается (ее отсчет запустил бы
-следующую), остается кнопка «Следующая серия».
+следующую; `PlaybackStopLogic.nextCardRuns`), остается кнопка «Следующая серия». Если «до конца серии» выбрали в меню, пока
+карточка уже считает, она уходит в кнопку (`PlayerFragment.nextCardToButton`, проверка и в `nextCardTick`). Нажатие кнопки
+«Следующая серия» - явный выбор: `skipCurrentSegment` не перематывает в конец (там плеер встал бы и закрылся с `limit`), а
+переходит к следующему элементу (`nextTrack`) и снимает «до конца серии» (`PlaybackStopLogic.skipGoesToNext`: зритель
+передумал; таймер сна в меню после этого - «Выкл», остаток `stop_after_ms` не трогается).
 
 Таймер сна в меню плеера (`PlayerFragment.showSleepTimerMenu`): Выкл · До конца серии (то же, что `stop_after_item`) ·
 30/60/90 мин. Минуты - второй `PlayLimit` (`sleepLimit`, пауза не считается) рядом с `stop_after_ms`: `limitRunnable` ставится
@@ -110,10 +114,10 @@ HLS (`application/vnd.apple.mpegurl`, `application/x-mpegURL`), `application/das
 следующей серии Вниз - «Остановить» (`PlayerViewModel.stopHere`): плеер закрывается сразу, `end_by = limit`. Остаток таймера
 и «до конца серии» сохраняются в `onSaveInstanceState`.
 
-Экран держится включенным только пока видео идет или грузится (`PlaybackStopLogic.keepScreenOn` →
-`PlayerViewModel.keepScreenOn` → `keepScreenOn` корневой вьюхи `PlayerFragment`). На паузе, после конца и на ошибке экран
-отпускается: через тайм-аут системы приходят заставка и сон, забытая пауза не держит экран всю ночь. Плеер на долгой паузе
-сам не закрывается.
+Экран держит включенным `PlaybackStopLogic.keepScreenOn` → `PlayerViewModel.keepScreenOn` → `keepScreenOn` корневой вьюхи
+`PlayerFragment`. С настройкой `keep_screen_on_paused` (по умолчанию, прежнее поведение) - всегда. Без нее - только пока видео
+идет или грузится: на паузе, после конца и на ошибке экран отпускается, через тайм-аут системы приходят заставка и сон
+(забытая пауза не держит экран всю ночь). Плеер на долгой паузе сам не закрывается.
 
 ## Спросить об этом моменте (`ask_intent`)
 

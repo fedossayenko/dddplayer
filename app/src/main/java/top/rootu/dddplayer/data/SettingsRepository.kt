@@ -336,6 +336,9 @@ class SettingsRepository private constructor(context: Context) {
     // Карточка следующей серии на финальных титрах с отсчетом (вместо кнопки «Следующая серия»)
     fun isNextCardEnabled(): Boolean = prefs.getBoolean("next_card", false)
     fun setNextCardEnabled(enabled: Boolean) = prefs.edit { putBoolean("next_card", enabled) }
+    // Держать экран включенным на паузе (как раньше, по умолчанию да); выкл - только пока видео идет (PlaybackStopLogic.keepScreenOn)
+    fun isKeepScreenOnWhilePaused(): Boolean = prefs.getBoolean("keep_screen_on_paused", true)
+    fun setKeepScreenOnWhilePaused(enabled: Boolean) = prefs.edit { putBoolean("keep_screen_on_paused", enabled) }
     fun setAutoSkipIntroEnabled(enabled: Boolean) = prefs.edit { putBoolean("auto_skip_intro", enabled) }
 
     // Приоритет встроенных декодеров (EXTENSION_RENDERER_MODE_*) отдельно для видео (AV1) и аудио (FFmpeg).
