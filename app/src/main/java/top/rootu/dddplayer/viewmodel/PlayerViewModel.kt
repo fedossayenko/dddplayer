@@ -445,6 +445,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             _isBuffering.value = (playbackState == Player.STATE_BUFFERING)
             if (playbackState == Player.STATE_READY) {
                 ioRetryCount = 0 // Сброс счетчика, если видео успешно заиграло
+                // Плеер снова готов (например, prepare в onStart после ошибки в фоне): старая ошибка
+                // иначе висела бы на экране до снятия паузы
+                if (_fatalError.value != null) _fatalError.value = null
                 _duration.value = player?.duration
                 // После буферизации или старта обновляем инфо
                 player?.videoFormat?.let { updateVideoInfoBadge(it) }

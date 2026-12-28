@@ -1198,6 +1198,8 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
         viewModel.fatalError.observe(viewLifecycleOwner) { error ->
             if (error != null) {
                 ui.showFatalError(error)
+            } else if (viewModel.videoDisabledError.value == null) {
+                ui.hideError()
             }
         }
 
