@@ -102,9 +102,10 @@ class PlayerInputHandler(
         ) {
             return true
         }
-        // Карточка следующей серии: Вниз - «Остановить», следующая серия не запускается
+        // Карточка следующей серии: Вниз - «Остановить», следующая серия не запускается.
+        // Повтор зажатой клавиши (repeatCount > 0) только поглощаем: плеер закрывает лишь отдельное нажатие
         if (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN && ui.isNextCardShown && !ui.controlsView.isVisible) {
-            viewModel.stopHere()
+            if (event.repeatCount == 0) viewModel.stopHere()
             return true
         }
 
