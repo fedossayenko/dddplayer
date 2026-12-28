@@ -825,6 +825,7 @@ class PlayerFragment : Fragment(), OnSurfaceReadyListener {
             .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(requireContext(), PlayerActivity::class.java)))
         try {
             startActivity(chooser)
+            (requireActivity() as? PlayerActivity)?.isHandedOff = true // выбор пользователя: end_by "user"
             requireActivity().finish()
         } catch (e: ActivityNotFoundException) {
             // Других плееров нет: остаемся на экране ошибки

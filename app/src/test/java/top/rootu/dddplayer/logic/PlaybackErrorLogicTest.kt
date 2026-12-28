@@ -28,6 +28,8 @@ class PlaybackErrorLogicTest {
         // Досмотрено или вышло время - так и говорим, даже если потом была ошибка
         assertEquals("completion", PlaybackErrorLogic.endBy(completed = true, limitReached = false, failed = true))
         assertEquals("limit", PlaybackErrorLogic.endBy(completed = false, limitReached = true, failed = true))
+        // С экрана ошибки открыли другой плеер: выбор пользователя
+        assertEquals("user", PlaybackErrorLogic.endBy(completed = false, limitReached = false, failed = true, handedOff = true))
     }
 
     @Test

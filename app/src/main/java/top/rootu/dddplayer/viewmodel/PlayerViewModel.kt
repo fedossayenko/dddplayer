@@ -34,6 +34,7 @@ import top.rootu.dddplayer.R
 import top.rootu.dddplayer.data.SettingsRepository
 import top.rootu.dddplayer.data.VideoSettings
 import top.rootu.dddplayer.logic.AnaglyphLogic
+import top.rootu.dddplayer.logic.PlaylistStepLogic
 import top.rootu.dddplayer.logic.PlayLimit
 import top.rootu.dddplayer.logic.SettingsMutator
 import top.rootu.dddplayer.logic.SkipSegmentLogic
@@ -1225,8 +1226,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         seekTo(target)
         return true
     }
-    fun nextTrack() { if (player?.hasNextMediaItem() == true) player!!.seekToNextMediaItem() }
-    fun prevTrack() { if (player?.hasPreviousMediaItem() == true) player!!.seekToPreviousMediaItem() }
+    fun nextTrack() { player?.let { PlaylistStepLogic.step(it, forward = true) } }
+    fun prevTrack() { player?.let { PlaylistStepLogic.step(it, forward = false) } }
 
     fun setPlaybackSpeed(speed: Float) {
         speedFromDefault = false

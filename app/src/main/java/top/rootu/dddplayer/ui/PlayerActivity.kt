@@ -91,6 +91,9 @@ open class PlayerActivity : AppCompatActivity() {
     private var isTrampoline = false
     private var isCompleted = false
     private var isLimitReached = false // stop_after_ms: время вышло
+
+    /** Пользователь ушел с экрана ошибки в другой плеер: end_by "user", не "error" (PlaybackErrorLogic.endBy). */
+    var isHandedOff = false
     // ask_intent: экран «Спросить об этом моменте» вызвавшего приложения
     private var askIntent: PendingIntent? = null
     private var lastAskAt = 0L
@@ -594,7 +597,7 @@ open class PlayerActivity : AppCompatActivity() {
             // ("error" и ее код: неудачный запуск не выглядит как выход) или закрыл юзер ("user").
             // Ошибку берем у плеера: новый prepare (переход по плейлисту, восстановление) ее снимает, а fatalError нет
             val error = viewModel.player?.playerError
-            val endBy = PlaybackErrorLogic.endBy(isCompleted, isLimitReached, error != null)
+            val endBy = PlaybackErrorLogic.endBy(isCompleted, isLimitReached, error != null, isHandedOff)
             resultIntent.putExtra("end_by", endBy)
             if (endBy == "error" && error != null) {
                 resultIntent.putExtra(IntentUtils.EXTRA_ERROR_CODE, error.errorCode)

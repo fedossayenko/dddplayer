@@ -54,12 +54,13 @@ object PlaybackErrorLogic {
 
     /**
      * end_by результата для вызвавшего приложения: видео закончилось само, вышло время `stop_after_ms`, плеер закрыли
-     * на ошибке воспроизведения ([failed]: видео так и не пошло или встало) или просто закрыли.
+     * на ошибке воспроизведения ([failed]: видео так и не пошло или встало) или просто закрыли. Ушли с ошибки в другой
+     * плеер ([handedOff]) - выбор пользователя: "user", чтобы приложение не запускало свой запасной вариант поверх.
      */
-    fun endBy(completed: Boolean, limitReached: Boolean, failed: Boolean): String = when {
+    fun endBy(completed: Boolean, limitReached: Boolean, failed: Boolean, handedOff: Boolean = false): String = when {
         completed -> "completion"
         limitReached -> "limit"
-        failed -> "error"
+        failed && !handedOff -> "error"
         else -> "user"
     }
 
